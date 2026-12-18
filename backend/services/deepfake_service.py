@@ -1,7 +1,12 @@
+import logging
+
 import numpy as np
+
+from backend.core.errors import ErrorCode, log_failure, public_message
 from backend.services.deepfake_model import predict
+
+logger = logging.getLogger(__name__)
 from backend.services.identity_v2_service import get_face_analyzer
-from backend.core.errors import log_and_error
 
 def analyze_deepfake(image: np.ndarray) -> dict:
     if image is None or image.size == 0:
@@ -17,16 +22,17 @@ def analyze_deepfake(image: np.ndarray) -> dict:
     try:
         app = get_face_analyzer()
         faces = app.get(image)
-    except Exception as exc:
-        error = log_and_error("FACE_DETECTOR_UNAVAILABLE", exc)
+    except Exception:
+        log_failure(logger, ErrorCode.FACE_DETECTOR_UNAVAILABLE,
+                    "InsightFace face detection failed")
         return {
             "status": "FACE_DETECTOR_ERROR",
             "prediction": "MODEL UNAVAILABLE",
             "manipulation_probability_estimate": None,
             "face_count": 0,
             "face_detected": False,
-            **error,
-            "note": error["error_message"],
+            "error_code": ErrorCode.FACE_DETECTOR_UNAVAILABLE.value,
+            "note": public_message(ErrorCode.FACE_DETECTOR_UNAVAILABLE),
         }
         
     if not faces:
@@ -72,14 +78,15 @@ def analyze_deepfake(image: np.ndarray) -> dict:
                 "status": "SUCCESS"
             })
         return result
-    except Exception as exc:
-        error = log_and_error("DEEPFAKE_MODEL_UNAVAILABLE", exc)
+    except Exception:
+        log_failure(logger, ErrorCode.DEEPFAKE_MODEL_UNAVAILABLE,
+                    "Deepfake checkpoint could not be loaded or executed")
         return {
             "status": "MODEL_UNAVAILABLE",
             "prediction": "MODEL UNAVAILABLE",
             "manipulation_probability_estimate": None,
             "face_count": len(faces),
             "face_detected": True,
-            **error,
-            "note": "Face was detected but the deepfake checkpoint could not be loaded or executed.",
+            "error_code": ErrorCode.DEEPFAKE_MODEL_UNAVAILABLE.value,
+            "note": public_message(ErrorCode.DEEPFAKE_MODEL_UNAVAILABLE),
         }

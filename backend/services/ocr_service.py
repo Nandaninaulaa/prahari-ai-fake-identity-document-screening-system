@@ -1,11 +1,14 @@
 from __future__ import annotations
+import logging
 import re
 import threading
 from typing import Any
 import numpy as np
 import cv2
 
-from backend.core.errors import log_and_error
+from backend.core.errors import ErrorCode, log_failure, public_message
+
+logger = logging.getLogger(__name__)
 
 _reader_instance = None
 _reader_lock = threading.Lock()
@@ -26,12 +29,13 @@ def extract_fields(image_path: str) -> dict[str, Any]:
     try:
         reader = get_ocr_reader()
         raw_results = reader.readtext(image_path)
-    except Exception as exc:
-        error = log_and_error("OCR_ENGINE_UNAVAILABLE", exc)
+    except Exception:
+        log_failure(logger, ErrorCode.OCR_ENGINE_UNAVAILABLE,
+                    "OCR engine could not process image")
         return {
             "status": "unavailable",
-            **error,
-            "warning": error["error_message"],
+            "error_code": ErrorCode.OCR_ENGINE_UNAVAILABLE.value,
+            "warning": public_message(ErrorCode.OCR_ENGINE_UNAVAILABLE),
             "fields": {},
             "boxes": [],
             "raw_text": "",
