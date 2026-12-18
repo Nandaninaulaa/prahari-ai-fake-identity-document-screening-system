@@ -2,6 +2,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 from backend.services.deepfake_model import predict
+from backend.core.errors import log_and_error
 
 def analyze_tampering(image: np.ndarray) -> tuple[dict, np.ndarray]:
     """ELA-style compression signal, clearly labelled as a demo heuristic."""
@@ -40,5 +41,6 @@ def analyze_face(image: np.ndarray) -> dict:
         result = predict(crop)
         result.update({"face_count": int(len(faces)), "face_box": {"x": int(x), "y": int(y), "width": int(w), "height": int(h)}})
         return result
-    except Exception as error:
-        return {"mode": "DEMO HEURISTIC", "prediction": "MODEL UNAVAILABLE", "manipulation_probability_estimate": None, "face_count": int(len(faces)), "note": "Deepfake checkpoint could not be loaded; no model prediction was produced.", "model_error": type(error).__name__}
+    except Exception as exc:
+        error = log_and_error("FORENSICS_MODEL_UNAVAILABLE", exc)
+        return {"mode": "DEMO HEURISTIC", "prediction": "MODEL UNAVAILABLE", "manipulation_probability_estimate": None, "face_count": int(len(faces)), **error, "note": error["error_message"]}

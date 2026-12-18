@@ -1,6 +1,7 @@
 import numpy as np
 from backend.services.deepfake_model import predict
 from backend.services.identity_v2_service import get_face_analyzer
+from backend.core.errors import log_and_error
 
 def analyze_deepfake(image: np.ndarray) -> dict:
     if image is None or image.size == 0:
@@ -17,13 +18,15 @@ def analyze_deepfake(image: np.ndarray) -> dict:
         app = get_face_analyzer()
         faces = app.get(image)
     except Exception as exc:
+        error = log_and_error("FACE_DETECTOR_UNAVAILABLE", exc)
         return {
             "status": "FACE_DETECTOR_ERROR",
             "prediction": "MODEL UNAVAILABLE",
             "manipulation_probability_estimate": None,
             "face_count": 0,
             "face_detected": False,
-            "note": f"InsightFace face detection failed: {exc}",
+            **error,
+            "note": error["error_message"],
         }
         
     if not faces:
@@ -69,14 +72,14 @@ def analyze_deepfake(image: np.ndarray) -> dict:
                 "status": "SUCCESS"
             })
         return result
-    except Exception as error:
+    except Exception as exc:
+        error = log_and_error("DEEPFAKE_MODEL_UNAVAILABLE", exc)
         return {
             "status": "MODEL_UNAVAILABLE",
             "prediction": "MODEL UNAVAILABLE",
             "manipulation_probability_estimate": None,
             "face_count": len(faces),
             "face_detected": True,
+            **error,
             "note": "Face was detected but the deepfake checkpoint could not be loaded or executed.",
-            "model_error": type(error).__name__,
-            "model_error_message": str(error),
         }

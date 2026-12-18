@@ -21,6 +21,7 @@ except ImportError:  # Optional AI dependency; see requirements-ai.txt
     FaceAnalysis = None
 
 from backend.services.explanation_service import explain_identity
+from backend.core.errors import log_and_error
 
 ROOT = Path(__file__).resolve().parents[2]
 FINAL_MODEL_PATH = ROOT / "models" / "identity_impersonation_model_v2_final_100_v2.joblib"
@@ -120,7 +121,9 @@ def verify_identity(document_image: np.ndarray, selfie_image: np.ndarray) -> dic
         pkg = get_v2_model_package()
         app = get_face_analyzer()
     except Exception as exc:
+        error = log_and_error("IDENTITY_MODEL_UNAVAILABLE", exc)
         return {
+            **error,
             "status": "MODEL_UNAVAILABLE",
             "decision": "UNKNOWN",
             "prediction": "MODEL UNAVAILABLE",
@@ -142,7 +145,7 @@ def verify_identity(document_image: np.ndarray, selfie_image: np.ndarray) -> dic
             "presented_detection_score": None,
             "embedding_dimension": None,
             "model_version": None,
-            "note": f"Verification model could not be loaded: {exc}",
+            "note": error["error_message"],
         }
 
     doc_data = _extract_face(app, document_image)

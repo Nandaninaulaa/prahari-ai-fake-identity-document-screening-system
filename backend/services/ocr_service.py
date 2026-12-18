@@ -5,6 +5,8 @@ from typing import Any
 import numpy as np
 import cv2
 
+from backend.core.errors import log_and_error
+
 _reader_instance = None
 _reader_lock = threading.Lock()
 
@@ -25,9 +27,11 @@ def extract_fields(image_path: str) -> dict[str, Any]:
         reader = get_ocr_reader()
         raw_results = reader.readtext(image_path)
     except Exception as exc:
+        error = log_and_error("OCR_ENGINE_UNAVAILABLE", exc)
         return {
             "status": "unavailable",
-            "warning": f"OCR engine could not process image: {exc}",
+            **error,
+            "warning": error["error_message"],
             "fields": {},
             "boxes": [],
             "raw_text": "",
