@@ -1,4 +1,5 @@
 from pathlib import Path
+import importlib.util
 import os
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -6,7 +7,52 @@ UPLOADS = ROOT / "uploads"
 RESULTS = ROOT / "results"
 FRONTEND = ROOT / "frontend"
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
-DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
+_TRUE_VALUES = {"true", "1", "yes", "on"}
+_FALSE_VALUES = {"false", "0", "no", "off"}
+
+
+def parse_demo_mode(value: str | None) -> bool:
+    """Parse DEMO_MODE strictly.
+
+    A typo must fail loudly at startup instead of silently flipping (or
+    not flipping) the mode the API reports. Unset/blank keeps the safe
+    default: demo mode on, so results are never labelled as model
+    output unless someone opted in on purpose.
+    """
+    if value is None or not value.strip():
+        return True
+    normalised = value.strip().lower()
+    if normalised in _TRUE_VALUES:
+        return True
+    if normalised in _FALSE_VALUES:
+        return False
+    raise ValueError(
+        f"DEMO_MODE must be one of {sorted(_TRUE_VALUES | _FALSE_VALUES)}, "
+        f"got {value!r}"
+    )
+
+
+DEMO_MODE = parse_demo_mode(os.getenv("DEMO_MODE"))
+
+
+def runtime_mode(demo_mode: bool | None = None) -> str:
+    """The single place the reported mode string comes from."""
+    if demo_mode is None:
+        demo_mode = DEMO_MODE
+    return "DEMO" if demo_mode else "AI MODEL"
+
+
+def engine_availability() -> dict[str, bool]:
+    """Which optional engines are installed, without loading any model.
+
+    find_spec only checks that the package exists; importing easyocr /
+    insightface (let alone building a reader) is exactly the heavy work
+    a health check should not trigger.
+    """
+    return {
+        "ocr": importlib.util.find_spec("easyocr") is not None,
+        "face_model": importlib.util.find_spec("insightface") is not None,
+    }
 DEEPFAKE_MODEL_ID = os.getenv("DEEPFAKE_MODEL_ID", "dima806/deepfake_vs_real_image_detection")
 HF_HOME = os.getenv("HF_HOME", str(ROOT / ".hf-cache"))
 for directory in (UPLOADS, RESULTS):

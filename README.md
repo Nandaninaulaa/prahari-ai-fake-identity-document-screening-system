@@ -16,7 +16,7 @@ An explainable local MVP for screening **synthetic/demo** identity documents. It
 - Explainable score, reasons, stored JSON results, Swagger API documentation, and optional selfie path
 - Synthetic specimen generator—no real PII or government documents
 
-The included application starts in **DEMO** mode. The tampering and face results are deterministic heuristics, not model outputs; the interface explicitly says so. A trained, evaluated local checkpoint must be integrated before claiming **AI MODEL** mode.
+The included application starts in **DEMO** mode (`DEMO_MODE=true`, the default in `.env.example`). Set `DEMO_MODE=false` only when trained models are actually wired in — `/api/health` and every analysis result then report **AI MODEL** mode, and health also lists which optional engines (OCR, face model) are installed. An unrecognised `DEMO_MODE` value fails startup instead of silently mislabelling results. The tampering and face results are deterministic heuristics, not model outputs; the interface explicitly says so. A trained, evaluated local checkpoint must be integrated before claiming **AI MODEL** mode.
 
 ## Architecture
 
