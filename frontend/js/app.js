@@ -5,6 +5,59 @@ document.addEventListener('DOMContentLoaded', () => {
   const results = document.querySelector('#results');
   const scenarioGrid = document.querySelector('#scenario-grid');
 
+  const analyzeBtn = document.querySelector('#analyze-btn');
+  const cancelBtn = document.querySelector('#cancel-btn');
+  const formMessage = document.querySelector('#form-message');
+
+  // Mirrors MAX_UPLOAD_BYTES in backend/core/config.py (10 MB default);
+  // the server still enforces it, this just fails fast before upload.
+  const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  // Model loads can be slow, so this is generous; override per deployment
+  // with window.PRAHARI_REQUEST_TIMEOUT_MS before app.js loads.
+  const REQUEST_TIMEOUT_MS = Number(window.PRAHARI_REQUEST_TIMEOUT_MS) > 0
+    ? Number(window.PRAHARI_REQUEST_TIMEOUT_MS)
+    : 120000;
+
+  const showFormMessage = (message) => {
+    if (!formMessage) return;
+    formMessage.textContent = message;
+    formMessage.hidden = false;
+  };
+
+  const clearFormMessage = () => {
+    if (!formMessage) return;
+    formMessage.textContent = '';
+    formMessage.hidden = true;
+  };
+
+  const validateFile = (file, label) => {
+    if (!file) return null;
+    const type = file.type || '';
+    if (type && !ALLOWED_TYPES.includes(type)) {
+      return `${label} must be a PNG, JPEG, or WebP image.`;
+    }
+    if (file.size === 0) return `${label} is empty. Choose a readable image.`;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      const mb = (file.size / 1024 / 1024).toFixed(1);
+      return `${label} is ${mb} MB — the limit is 10 MB. Choose a smaller image.`;
+    }
+    return null;
+  };
+
+  const messageForStatus = (status, detail) => {
+    const known = {
+      413: 'That image is too large for the server (10 MB limit). Choose a smaller image and try again.',
+      415: 'That file type is not supported. Upload a PNG, JPEG, or WebP image.',
+      422: 'The server could not read that image. Check the file is a valid, uncorrupted image and try again.',
+      500: 'The server hit an internal error while screening. Please try again in a moment.',
+      503: 'A screening engine is unavailable right now. Please try again in a moment.',
+    };
+    if (known[status]) return known[status];
+    if (detail) return detail;
+    return `The screening workflow could not complete (HTTP ${status}). Please try again.`;
+  };
+
   const docInput = document.querySelector('#document');
   const selfieInput = document.querySelector('#selfie');
   const docChosen = document.querySelector('#doc-chosen');
@@ -139,7 +192,8 @@ document.addEventListener('DOMContentLoaded', () => {
           setChosenLabelFromFile(activeDemoDocument, docChosen);
         } catch (error) {
           console.error(error);
-          alert(`Unable to load the demo specimen for ${scenario.label}.`);
+          showFormMessage(`Unable to load the demo specimen for ${scenario.label}. Check the backend is running and try again.`);
+          uploadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     });
@@ -173,41 +227,85 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  let requestInFlight = false;
+  let activeController = null;
+  let userCancelled = false;
+  let requestTimedOut = false;
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      userCancelled = true;
+      if (activeController) activeController.abort();
+    });
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (requestInFlight) return; // double submit must not start two requests
+    clearFormMessage();
 
     const docFile = (docInput.files && docInput.files.length > 0) ? docInput.files[0] : activeDemoDocument;
+    const selfieFile = (selfieInput.files && selfieInput.files.length > 0) ? selfieInput.files[0] : activeDemoSelfie;
     if (!docFile) {
-      alert('Please select an identity document image before starting the screening flow.');
+      showFormMessage('Please select an identity document image before starting the screening flow.');
+      return;
+    }
+    const fileError = validateFile(docFile, 'Identity document') || validateFile(selfieFile, 'Reference face');
+    if (fileError) {
+      showFormMessage(fileError);
       return;
     }
 
+    requestInFlight = true;
+    userCancelled = false;
+    requestTimedOut = false;
+    if (analyzeBtn) analyzeBtn.disabled = true;
     uploadPanel.hidden = true;
     loading.hidden = false;
     results.hidden = true;
 
     const formData = buildMultipartPayload();
+    activeController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      requestTimedOut = true;
+      activeController.abort();
+    }, REQUEST_TIMEOUT_MS);
 
     try {
       const response = await fetch('/api/analyze', {
         method: 'POST',
         body: formData,
+        signal: activeController.signal,
       });
 
-      const data = await response.json();
+      // Error bodies are not always JSON (proxy/500 pages) — parse safely.
+      const raw = await response.text();
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
       if (!response.ok) {
-        throw new Error(data.detail || 'The screening workflow could not complete.');
+        throw new Error(messageForStatus(response.status, data && (data.detail || data.message)));
       }
+      if (!data) throw new Error('The server returned an unreadable response. Please try again.');
 
       renderResults(data);
     } catch (error) {
+      let message;
+      if (error && error.name === 'AbortError' && userCancelled) {
+        message = 'Request cancelled. You can adjust the images and start again whenever you are ready.';
+      } else if (error && error.name === 'AbortError' && requestTimedOut) {
+        message = `The request timed out after ${Math.round(REQUEST_TIMEOUT_MS / 1000)} seconds. The backend may still be loading models — please retry.`;
+      } else if (error instanceof TypeError) {
+        message = 'Could not reach the backend. Check it is running, then try again.';
+      } else {
+        message = (error && error.message) || 'A backend or image-processing error occurred.';
+      }
       results.innerHTML = `
         <div class="panel error-panel">
           <div class="error-header">
             <span class="error-badge">⚠</span>
             <div>
               <div class="error-title">Screening could not be completed</div>
-              <p>${esc(error.message || 'A backend or image-processing error occurred.')}</p>
+              <p>${esc(message)}</p>
             </div>
           </div>
           <div class="error-details">
@@ -218,6 +316,10 @@ document.addEventListener('DOMContentLoaded', () => {
       results.hidden = false;
       uploadPanel.hidden = false;
     } finally {
+      clearTimeout(timeoutId);
+      activeController = null;
+      requestInFlight = false;
+      if (analyzeBtn) analyzeBtn.disabled = false;
       loading.hidden = true;
     }
   });
