@@ -128,10 +128,13 @@ Start here:
 
 Quick rules for every contribution:
 
-1. Ask for the issue to be assigned before you start.
-2. Use synthetic data only. Never commit a real identity document, a selfie, personal data, a credential or a model weight.
-3. Report the exact test command and its real result. Do not claim a test you did not run.
-4. Keep the zero-execution boundary: uploaded files are decoded and analysed, never executed.
+1. Star this repository and mention that you have done so in your issue proposal.
+2. Before coding, comment on the issue with your implementation plan, expected files, tests, and risks.
+3. Wait for explicit maintainer approval **and** assignment. Do not code, push commits, or open a PR before both.
+4. PRs submitted without prior approval and assignment may be closed without review or merged.
+5. Use synthetic data only. Never commit a real identity document, a selfie, personal data, a credential or a model weight.
+6. Report the exact test command and its real result. Do not claim a test you did not run.
+7. Keep the zero-execution boundary: uploaded files are decoded and analysed, never executed.
 
 New to the project? Read the Level 1 section of [CONTRIBUTING.md](CONTRIBUTING.md#11-guidance-by-difficulty) and pick a `good first issue`.
 
