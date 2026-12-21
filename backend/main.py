@@ -21,6 +21,7 @@ from backend.schemas.results import AnalysisResponse
 from backend.services.preprocessing import preprocess
 from backend.services.ocr_service import extract_fields
 from backend.services.validation import validate
+from backend.services.barcode_service import screen_barcode
 from backend.services.forensics import analyze_tampering
 from backend.services.risk import assess_risk, score
 
@@ -110,7 +111,13 @@ def analyze_sync(original_path, selfie_path):
     processed_path = RESULTS / f"{image_id}_processed.jpg"
     cv2.imwrite(str(processed_path), processed)
     ocr = guarded(extract_fields, str(processed_path))
+    barcode = screen_barcode(image, ocr)
     validation = validate(ocr)
+    if barcode['matches_ocr_id'] is False:
+        validation['checks'].append({'rule': 'Barcode matches OCR identifier', 'status': 'WARNING'})
+        validation['reasons'].append('Barcode payload differs from the OCR identifier; review manually.')
+        if validation['status'] == 'PASS':
+            validation['status'] = 'WARNING'
     tampering, overlay = analyze_tampering(processed)
     heatmap_path = RESULTS / f"{image_id}_heatmap.jpg"
     cv2.imwrite(str(heatmap_path), overlay)
@@ -138,6 +145,7 @@ def analyze_sync(original_path, selfie_path):
         risk_score=risk_assessment["risk_score"],
         reasons=risk_assessment["reasons"],
         ocr=ocr,
+        barcode=barcode,
         validation=validation,
         tampering=tampering,
         deepfake=deepfake,
@@ -153,7 +161,7 @@ def analyze_sync(original_path, selfie_path):
         },
         disclaimer="Research/hackathon prototype. This assessment is not government verification or a legal determination of document authenticity.",
     )
-    (RESULTS / f"{image_id}.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    (RESULTS / f"{image_id}.json").write_text(result.model_dump_json(indent=2, exclude={'barcode': {'raw_value'}}), encoding="utf-8")
     return result
 
 @app.get("/api/upload/{filename}", include_in_schema=False, dependencies=[Depends(require_api_key)])
