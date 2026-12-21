@@ -78,3 +78,7 @@ DEEPFAKE_MODEL_ID = os.getenv("DEEPFAKE_MODEL_ID", "dima806/deepfake_vs_real_ima
 HF_HOME = os.getenv("HF_HOME", str(ROOT / ".hf-cache"))
 for directory in (UPLOADS, RESULTS):
     directory.mkdir(parents=True, exist_ok=True)
+
+ANALYSIS_MAX_WORKERS = int(os.getenv("ANALYSIS_MAX_WORKERS", "2"))
+if ANALYSIS_MAX_WORKERS < 1:
+    raise ValueError("ANALYSIS_MAX_WORKERS must be positive")

@@ -158,3 +158,10 @@ The MIT License covers the source code in this repository. It does not replace t
 - **Demo images** in `datasets/demo/` are synthetic specimens created by `scripts/generate_demo_dataset.py`. They contain no real person or real identity document.
 
 Do not assume that the MIT License grants rights that a third-party package or model does not grant.
+
+
+### Analysis concurrency
+
+Set `ANALYSIS_MAX_WORKERS=2` (default) to control the dedicated analysis thread pool per server process. Use a positive integer. Upload disk writes, decoding and analysis run off the event loop. A semaphore prevents more than this many submitted jobs; waiting HTTP requests can still retain upload buffers, so configure ingress request/concurrency limits as well. Cancellation does not release a worker slot until its thread finishes. Shared OCR, face and deepfake model calls are serialized conservatively pending thread-safety validation. Start with one Uvicorn process and one or two analysis workers; additional processes duplicate model memory and multiply capacity. OpenCV, ONNX and PyTorch may use their own native threads. Measure resource use before increasing concurrency.
+
+Run `pytest -q -s tests/test_concurrency.py` to measure health latency with two synthetic blocking analysis jobs. This is a scheduling regression test, not a real-model throughput benchmark.
