@@ -112,6 +112,12 @@ For an actual training experiment:
 
 Uploads are image-decoded after MIME checking, size limited (default 10 MB), assigned UUID names, never executed, and served only through controlled routes. Do not log OCR content. `scripts/cleanup_uploads.py` removes artifacts older than 24 hours; schedule it locally or with your deployment scheduler. Use environment variables from `.env.example` for deployment configuration.
 
+### Optional API key protection
+
+Set `API_KEY` in the environment to require a caller credential on protected `/api/*` routes. When `API_KEY` is unset or blank, the local demo behaviour is unchanged. When it is set, send `X-API-Key: <key>` on requests to `/api/analyze`, `/api/ocr`, `/api/tampering`, `/api/deepfake`, `/api/face-match`, `/api/v2/verify-identity`, `/api/train/evaluate`, `/api/result/{id}`, `/api/files/{filename}` and `/api/upload/{filename}`. A missing or wrong key returns HTTP 401 with the message `Invalid or missing API key.`. Comparisons are constant-time, and the key is never logged, echoed in responses, or written to stored results. Operational routes `/`, `/static/*`, `/demo/*`, `/api/health`, `/docs`, `/redoc` and `/openapi.json` stay reachable without a key. Swagger UI shows the `X-API-Key` header control for protected routes.
+
+The dashboard sends the header when `window.PRAHARI_API_KEY` is set to a non-empty string before `frontend/js/app.js` loads. This is only a lightweight deployment gate: a key embedded in browser JavaScript is visible to every browser user. It is not user authentication or authorization. Production deployments need a server-side auth layer and must never commit a real key.
+
 ## Limitations and next steps
 
 MRZ check digits only prove the OCR text is internally consistent. OCR errors, especially confused characters such as 0/O and 1/I, cause false check failures, so a failed MRZ check is a screening warning for manual review, never an authenticity verdict. Documents without a readable MRZ report `detected: false` and keep the existing behaviour.
