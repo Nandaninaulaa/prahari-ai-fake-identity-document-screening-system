@@ -1,5 +1,6 @@
 from pathlib import Path
 import importlib.util
+import logging
 import os
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,26 @@ def parse_demo_mode(value: str | None) -> bool:
 
 
 DEMO_MODE = parse_demo_mode(os.getenv("DEMO_MODE"))
+
+
+def parse_api_key(value: str | None) -> str | None:
+    """Return the configured API key, or None when unset or blank.
+
+    The value is never logged. A short key is accepted with a warning
+    because local deployments may use simple values, but operators are
+    told to use a longer secret.
+    """
+    if value is None:
+        return None
+    key = value.strip()
+    return key or None
+
+
+API_KEY = parse_api_key(os.getenv("API_KEY"))
+if API_KEY is not None and len(API_KEY) < 16:
+    logging.getLogger(__name__).warning(
+        "API_KEY is shorter than 16 characters; use a longer secret for deployment."
+    )
 
 
 def runtime_mode(demo_mode: bool | None = None) -> str:

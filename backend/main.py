@@ -5,13 +5,14 @@ import shutil
 import uuid
 from pathlib import Path
 import cv2
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS, ROOT, engine_availability, runtime_mode
 from backend.core.errors import ErrorCode, log_failure, public_message
+from backend.core.auth import require_api_key
 
 logger = logging.getLogger(__name__)
 from backend.schemas.results import AnalysisResponse
@@ -74,13 +75,13 @@ async def save_image(file: UploadFile) -> Path:
 
 def public_file(path: Path) -> str: return f"/api/files/{path.name}"
 
-@app.get("/api/files/{filename}", include_in_schema=False)
+@app.get("/api/files/{filename}", include_in_schema=False, dependencies=[Depends(require_api_key)])
 def files(filename: str):
     path = RESULTS / Path(filename).name
     if not path.is_file(): raise HTTPException(404, "Result image not found.")
     return FileResponse(path)
 
-@app.post("/api/analyze", response_model=AnalysisResponse)
+@app.post("/api/analyze", response_model=AnalysisResponse, dependencies=[Depends(require_api_key)])
 async def analyze(document: UploadFile = File(...), selfie: UploadFile | None = File(None)):
     original_path = await save_image(document)
     image_id = uuid.uuid4().hex
@@ -136,27 +137,27 @@ async def analyze(document: UploadFile = File(...), selfie: UploadFile | None = 
     (RESULTS / f"{image_id}.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
 
-@app.get("/api/upload/{filename}", include_in_schema=False)
+@app.get("/api/upload/{filename}", include_in_schema=False, dependencies=[Depends(require_api_key)])
 def upload_file(filename: str):
     path = UPLOADS / Path(filename).name
     if not path.is_file(): raise HTTPException(404, "Upload not found.")
     return FileResponse(path)
 
-@app.post("/api/ocr")
+@app.post("/api/ocr", dependencies=[Depends(require_api_key)])
 async def ocr(document: UploadFile = File(...)):
     return extract_fields(str(await save_image(document)))
 
-@app.post("/api/tampering")
+@app.post("/api/tampering", dependencies=[Depends(require_api_key)])
 async def tampering(document: UploadFile = File(...)):
     path = await save_image(document); data, _ = analyze_tampering(cv2.imread(str(path))); return data
 
-@app.post("/api/deepfake")
+@app.post("/api/deepfake", dependencies=[Depends(require_api_key)])
 async def deepfake(document: UploadFile = File(...)):
     path = await save_image(document)
     from backend.services.deepfake_service import analyze_deepfake
     return analyze_deepfake(cv2.imread(str(path)))
 
-@app.post("/api/face-match")
+@app.post("/api/face-match", dependencies=[Depends(require_api_key)])
 async def face_match(document: UploadFile = File(...), selfie: UploadFile = File(...)):
     doc_path = await save_image(document)
     selfie_path = await save_image(selfie)
@@ -165,7 +166,7 @@ async def face_match(document: UploadFile = File(...), selfie: UploadFile = File
     from backend.services.identity_v2_service import verify_identity
     return verify_identity(doc_img, selfie_img)
 
-@app.post("/api/v2/verify-identity")
+@app.post("/api/v2/verify-identity", dependencies=[Depends(require_api_key)])
 async def verify_identity_v2_endpoint(document: UploadFile = File(...), selfie: UploadFile = File(...)):
     doc_path = await save_image(document)
     selfie_path = await save_image(selfie)
@@ -174,12 +175,12 @@ async def verify_identity_v2_endpoint(document: UploadFile = File(...), selfie: 
     from backend.services.identity_v2_service import verify_identity
     return verify_identity(doc_img, selfie_img)
 
-@app.get("/api/result/{result_id}", response_model=AnalysisResponse)
+@app.get("/api/result/{result_id}", response_model=AnalysisResponse, dependencies=[Depends(require_api_key)])
 def get_result(result_id: str):
     path = RESULTS / f"{Path(result_id).name}.json"
     if not path.is_file(): raise HTTPException(404, "Analysis result not found.")
     return json.loads(path.read_text(encoding="utf-8"))
 
-@app.post("/api/train/evaluate")
+@app.post("/api/train/evaluate", dependencies=[Depends(require_api_key)])
 def evaluate():
     return {"status": "baseline only", "message": "Run scripts/evaluate.py after generating data and training model weights. No metrics are fabricated by this API."}
