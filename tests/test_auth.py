@@ -18,7 +18,8 @@ SECRET = "test-secret-key-1234567890"
 
 @pytest.fixture()
 def client():
-    return TestClient(app)
+    with TestClient(app) as client:
+        yield client
 
 
 def _stub_analysis(monkeypatch, tmp_path):
