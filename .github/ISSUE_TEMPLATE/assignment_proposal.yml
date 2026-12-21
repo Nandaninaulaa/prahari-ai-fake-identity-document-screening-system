@@ -1,0 +1,71 @@
+name: Issue assignment / implementation proposal
+description: Request maintainer approval before starting work on an existing Prahari issue
+title: "[Proposal] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Important: Do not start coding, push commits, or open a pull request until a Prahari maintainer has explicitly approved your proposal and assigned the issue to you.**
+
+        Please first comment on the existing issue with this proposal. This form is for cases where you need to open a discussion to propose work.
+  - type: input
+    id: issue
+    attributes:
+      label: Existing issue number or URL
+      description: Link the issue you want to work on.
+      placeholder: "https://github.com/ShubhiySharma/prahari-ai-fake-identity-document-screening-system/issues/123"
+    validations:
+      required: true
+  - type: checkboxes
+    id: starred
+    attributes:
+      label: Repository star
+      description: Star the Prahari repository before requesting an assignment.
+      options:
+        - label: I have starred the Prahari repository.
+          required: true
+  - type: textarea
+    id: understanding
+    attributes:
+      label: Problem understanding
+      description: Explain the issue and the outcome you believe is needed.
+    validations:
+      required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Proposed implementation plan
+      description: Describe your technical approach step by step. Be specific.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Expected files / modules
+      description: Which files or components do you expect to modify, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and validation
+      description: Which tests will you add or run? Include edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks, dependencies, and questions
+      description: Mention compatibility concerns, new dependencies, or anything needing maintainer guidance.
+    validations:
+      required: false
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Contributor agreement
+      options:
+        - label: I understand that submitting this proposal is not permission to start coding.
+          required: true
+        - label: I will wait for explicit maintainer approval and issue assignment before implementation.
+          required: true
