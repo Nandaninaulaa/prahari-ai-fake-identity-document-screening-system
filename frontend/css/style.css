@@ -1002,3 +1002,25 @@ img {
     text-align: left;
   }
 }
+
+/* Inline form errors + request controls (timeout/abort handling) */
+.form-message {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 106, 122, 0.35);
+  background: rgba(255, 106, 122, 0.08);
+  color: var(--text-main);
+}
+
+.primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.cancel-btn {
+  margin-top: 20px;
+  padding: 10px 18px;
+}
