@@ -108,15 +108,25 @@ Two behaviours to keep in mind:
 - Optional engines fail soft. Missing OCR, face model or checkpoint produces an explicit `unavailable` status, never a fake prediction.
 - The risk score is an engineering screening total, not a probability of fraud.
 
-## 5. Choose an issue and request assignment
+## 5. Mandatory approval before coding
 
-1. Open the [issue tracker](https://github.com/ShubhiySharma/ai-fake-identity-document-screening/issues) and filter by the `wocs` label and a `level 1`, `level 2` or `level 3` label.
-2. Read the whole issue, including the acceptance criteria and the related files.
-3. Comment on the issue that you want to work on it. Say which part you plan to change and roughly how.
-4. Wait for a maintainer to assign it to you. Do not open a pull request for an unassigned issue.
-5. If you cannot finish, comment so the issue can be released.
+**Do not start implementation until a maintainer has explicitly approved your proposal and assigned the issue to you.** A comment saying "I want to work on this", a claim command, or an open pull request is not approval.
 
-Use one issue per pull request. If you find a bug that no issue covers, open a bug report first.
+1. **Star the repository first:** visit the Prahari repository and click **Star**. Mention in your issue comment that you have starred it. This is a community request; GitHub does not provide a reliable contributor-facing gate in this workflow to enforce or automatically verify stars.
+2. Open the [issue tracker](https://github.com/ShubhiySharma/prahari-ai-fake-identity-document-screening-system/issues), filter by `wocs` and the relevant difficulty label, and read the entire issue.
+3. Before writing code, comment on the issue with a concrete implementation proposal. Include:
+   - the problem you understand and your proposed solution;
+   - the files/modules you expect to change;
+   - tests or validation you will add/run;
+   - risks, compatibility concerns, or dependencies;
+   - confirmation that you starred the repository.
+4. **Wait for explicit maintainer approval and assignment.** Do not code, push commits, or open a PR before both are given. The maintainer may ask questions, request a revised plan, approve another contributor first, or decline the proposal.
+5. Only after approval and assignment, create a branch from the latest `main` and implement the approved scope. If the scope changes materially, ask again before proceeding.
+6. If you cannot finish, tell the maintainer promptly so the assignment can be released.
+
+**Unapproved work:** PRs submitted without prior approval and assignment may be closed without review or merged. Opening a PR does not retroactively grant permission.
+
+Use one issue per pull request. If you find a bug that no issue covers, open a bug report first and wait for approval before coding.
 
 ## 6. Fork, branch, and commit
 
@@ -206,13 +216,17 @@ Do not weaken or delete a failing test to make the suite green. Fix the cause, o
 
 ## 9. Submit a pull request
 
-1. Push your branch to your fork.
+Only submit a PR after the maintainer has approved your proposal and assigned the issue to you. The PR must implement the approved scope; ask before expanding it.
+
+1. Push your approved branch to your fork.
 2. Open the pull request against `main` of this repository.
 3. Fill in the pull request template: what changed, why, which issue it closes (`Closes #12`), the exact commands you ran, the results, and the limits of what you verified.
 4. Attach a screenshot for a visible UI change.
 5. Keep the pull request focused. Rebase on `upstream/main` if `main` moves.
 
 ## 10. Review expectations
+
+PRs created before explicit approval and issue assignment are not eligible for review or merge and may be closed. Maintainers can prioritize contributors based on proposal quality, issue fit, and available capacity.
 
 - A maintainer reviews for correctness, scope, safety and tests.
 - Two things end a review quickly: a fabricated result, and committed sensitive data.
