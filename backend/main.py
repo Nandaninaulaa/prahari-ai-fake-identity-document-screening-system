@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS, ROOT
+from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS, ROOT, engine_availability, runtime_mode
 from backend.core.errors import ErrorCode, log_failure, public_message
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,15 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 def dashboard(): return FileResponse(FRONTEND / "index.html")
 
 @app.get("/api/health")
-def health(): return {"status": "ok", "mode": "DEMO", "message": "Service is running. Demo results are not trained-model predictions."}
+def health():
+    mode = runtime_mode()
+    message = (
+        "Service is running. Demo results are not trained-model predictions."
+        if mode == "DEMO"
+        else "Service is running in AI MODEL mode (DEMO_MODE=false)."
+    )
+    return {"status": "ok", "mode": mode, "message": message,
+            "engines": engine_availability()}
 
 async def save_image(file: UploadFile) -> Path:
     if file.content_type not in ALLOWED_TYPES:
@@ -105,7 +113,7 @@ async def analyze(document: UploadFile = File(...), selfie: UploadFile | None = 
     )
     result = AnalysisResponse(
         id=image_id,
-        mode="DEMO",
+        mode=runtime_mode(),
         screening_risk=risk_assessment["risk_level"],
         risk_score=risk_assessment["risk_score"],
         reasons=risk_assessment["reasons"],
