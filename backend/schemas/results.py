@@ -12,6 +12,9 @@ class AnalysisResponse(BaseModel):
     validation: dict[str, Any]
     tampering: dict[str, Any]
     deepfake: dict[str, Any]
+    deepfake_document: dict[str, Any] | None = None
+    deepfake_selfie: dict[str, Any] | None = None
+    deepfake_source: str | None = None
     face_match: dict[str, Any] | None = None
     evidence_breakdown: dict[str, Any] | None = None
     summary_explanation: str | None = None
