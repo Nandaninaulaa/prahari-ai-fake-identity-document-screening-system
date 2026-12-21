@@ -4,7 +4,14 @@
 
 Closes #
 
-<!-- One issue per pull request. If no issue exists, open one first. -->
+## Maintainer approval
+
+- [ ] I commented with my implementation proposal before coding.
+- [ ] A Prahari maintainer explicitly approved the proposal.
+- [ ] The issue was assigned to me before I started implementation.
+- [ ] This PR stays within the approved scope.
+
+<!-- PRs without prior approval and assignment may be closed without review or merge. -->
 
 ## What changed
 
