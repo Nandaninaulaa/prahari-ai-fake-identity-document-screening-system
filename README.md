@@ -165,3 +165,10 @@ Do not assume that the MIT License grants rights that a third-party package or m
 Set `ANALYSIS_MAX_WORKERS=2` (default) to control the dedicated analysis thread pool per server process. Use a positive integer. Upload disk writes, decoding and analysis run off the event loop. A semaphore prevents more than this many submitted jobs; waiting HTTP requests can still retain upload buffers, so configure ingress request/concurrency limits as well. Cancellation does not release a worker slot until its thread finishes. Shared OCR, face and deepfake model calls are serialized conservatively pending thread-safety validation. Start with one Uvicorn process and one or two analysis workers; additional processes duplicate model memory and multiply capacity. OpenCV, ONNX and PyTorch may use their own native threads. Measure resource use before increasing concurrency.
 
 Run `pytest -q -s tests/test_concurrency.py` to measure health latency with two synthetic blocking analysis jobs. This is a scheduling regression test, not a real-model throughput benchmark.
+
+
+### Barcode screening
+
+The analysis response includes a `barcode` block. OpenCV decodes QR codes; install the optional `zxing-cpp` package (`pip install zxing-cpp`) for PDF417 and Code 128. Wheels are available for common platforms; source builds require a C++ toolchain. Missing optional support is reported separately as unavailable, while QR remains usable. A blank image reports not_detected. The service tries at most eight grayscale/rotation/scale variants with a two-second cooperative deadline checked between native calls (not a hard timeout). Raw payloads are returned in the immediate authenticated analysis response but omitted from saved result JSON. Comparison supports standalone identifier payloads, not arbitrary structured document formats. A mismatch is a manual-review warning, not an authenticity determination. No code or a match does not establish authenticity.
+
+Run `python -m pytest tests/test_barcode_service.py` for synthetic QR tests.
